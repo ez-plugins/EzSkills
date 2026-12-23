@@ -190,14 +190,14 @@ public final class SkillProgressMenu {
      * @return XP needed to reach the next level
      */
     private double xpForNextLevel(SkillType type, int currentLevel) {
-        final String key = type.name().toLowerCase();
+        final String key = type.name().toLowerCase(java.util.Locale.ROOT);
         final double base = configManager.getSkillsConfig().getDouble(key + ".xp-base", 100.0);
         final double multiplier = configManager.getSkillsConfig().getDouble(key + ".xp-multiplier", 1.5);
         return base * Math.pow(multiplier, currentLevel - 1);
     }
 
     private static String formatName(String name) {
-        final String lower = name.toLowerCase().replace('_', ' ');
+        final String lower = name.toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
         if (lower.isEmpty()) {
             return lower;
         }

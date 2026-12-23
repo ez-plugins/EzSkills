@@ -1,5 +1,6 @@
 package com.github.ezplugins.ezskills.command;
 
+import com.github.ezplugins.ezskills.display.ProgressDisplay;
 import com.github.ezplugins.ezskills.gui.SkillProgressMenu;
 import com.github.ezplugins.ezskills.skill.SkillManager;
 import com.github.ezplugins.ezskills.skill.SkillProfile;
@@ -25,10 +26,14 @@ public final class SkillsCommand implements CommandExecutor {
     /** Opens the skill progress GUI. */
     private final SkillProgressMenu skillProgressMenu;
 
+    private final ProgressDisplay display;
+
     public SkillsCommand(@NotNull SkillManager skillManager,
-                         @NotNull SkillProgressMenu skillProgressMenu) {
+                         @NotNull SkillProgressMenu skillProgressMenu,
+                         @NotNull ProgressDisplay display) {
         this.skillManager = skillManager;
         this.skillProgressMenu = skillProgressMenu;
+        this.display = display;
     }
 
     @Override
@@ -41,6 +46,12 @@ public final class SkillsCommand implements CommandExecutor {
             return true;
         }
 
+        if (args.length == 1 && args[0].equalsIgnoreCase("hud")) {
+            final boolean enabled = display.toggle(player);
+            player.sendMessage(ChatColor.GRAY + "Progress display " + (enabled ? "enabled" : "disabled")
+                    + " for this session. Server configuration must also enable it.");
+            return true;
+        }
         final SkillProfile profile = skillManager.getCachedProfile(player.getUniqueId());
         if (profile == null) {
             player.sendMessage(ChatColor.RED + "Your profile is loading, please try again shortly.");

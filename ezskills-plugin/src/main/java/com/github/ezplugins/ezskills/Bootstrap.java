@@ -6,12 +6,16 @@ import com.github.ezplugins.ezskills.api.EzSkillsAPI;
 import com.github.ezplugins.ezskills.command.AbilitiesCommand;
 import com.github.ezplugins.ezskills.command.EzSkillsCommand;
 import com.github.ezplugins.ezskills.command.EzSkillsTabCompleter;
+import com.github.ezplugins.ezskills.command.LeaderboardCommand;
 import com.github.ezplugins.ezskills.command.SkillsCommand;
 import com.github.ezplugins.ezskills.config.ConfigManager;
+import com.github.ezplugins.ezskills.display.ProgressDisplay;
 import com.github.ezplugins.ezskills.gui.AbilityMenuListener;
 import com.github.ezplugins.ezskills.gui.AbilityOverviewMenu;
 import com.github.ezplugins.ezskills.gui.SkillMenuListener;
 import com.github.ezplugins.ezskills.gui.SkillProgressMenu;
+import com.github.ezplugins.ezskills.hologram.LeaderboardHolograms;
+import com.github.ezplugins.ezskills.leaderboard.LeaderboardService;
 import com.github.ezplugins.ezskills.notification.LevelUpNotifier;
 import com.github.ezplugins.ezskills.service.EzSkillsServiceImpl;
 import com.github.ezplugins.ezskills.skill.SkillDefinitionRegistry;
@@ -30,6 +34,10 @@ import org.jetbrains.annotations.NotNull;
  * the API facade is cleared, managers are shut down and the registry is emptied.</p>
  */
 public final class Bootstrap {
+
+    private ProgressDisplay progressDisplay;
+
+    private LeaderboardHolograms holograms;
 
     /** The owning plugin instance. */
     private final JavaPlugin plugin;
@@ -63,7 +71,7 @@ public final class Bootstrap {
 
         final SkillManager skillManager =
                 new SkillManager(plugin, configManager, storageManager.getRepository(),
-                        skillDefinitionRegistry);
+                        skillDefinitionRegistry, storageManager);
 
         final AbilityDefinitionRegistry abilityDefinitionRegistry = new AbilityDefinitionRegistry();
         abilityDefinitionRegistry.registerBuiltIns();
@@ -74,15 +82,31 @@ public final class Bootstrap {
                 configManager, storageManager, skillManager,
                 abilityDefinitionRegistry, abilityManager, skillDefinitionRegistry));
 
+        final var leaderboards = new LeaderboardService(
+                skillManager, skillDefinitionRegistry);
+
+        final var loadouts = new com.github.ezplugins.ezskills.ability.LoadoutManager(
+                plugin, skillManager, abilityManager, abilityDefinitionRegistry,
+                configManager, skillDefinitionRegistry);
         EzSkillsAPI.init(new EzSkillsServiceImpl(
                 plugin, skillManager, abilityManager, configManager, abilityDefinitionRegistry,
-                skillDefinitionRegistry));
+                skillDefinitionRegistry, leaderboards, loadouts));
 
+        final var display = new ProgressDisplay(plugin, configManager);
+        this.progressDisplay = display;
+        skillManager.setProgressDisplay(display);
         registerListeners(skillManager, abilityManager, configManager);
-        registerCommands(skillManager, abilityManager, configManager,
+        final var leaderboardCommand = new LeaderboardCommand(plugin, leaderboards);
+        Objects.requireNonNull(plugin.getCommand("skilltop")).setExecutor(leaderboardCommand);
+        Objects.requireNonNull(plugin.getCommand("loadout")).setExecutor(
+                new com.github.ezplugins.ezskills.command.LoadoutCommand(plugin, loadouts, abilityDefinitionRegistry));
+        holograms = new LeaderboardHolograms(plugin, configManager, leaderboards);
+        registerCommands(skillManager, abilityManager, configManager, leaderboardCommand,
                 abilityDefinitionRegistry, abilityOverviewMenu(abilityDefinitionRegistry, abilityManager),
                 skillProgressMenu(skillManager, configManager));
         registerOptionalIntegrations(configManager);
+        holograms.start();
+        configManager.setReloadListener(holograms::refreshNow);
 
         plugin.getLogger().info("EzSkills enabled.");
     }
@@ -91,6 +115,12 @@ public final class Bootstrap {
      * Runs the full shutdown sequence.
      */
     void stop() {
+        if (holograms != null) {
+            holograms.stop();
+        }
+        if (progressDisplay != null) {
+            progressDisplay.shutdown();
+        }
         final Registry registry = registryIfPresent();
         if (registry != null) {
             registry.getSkillManager().shutdown();
@@ -109,16 +139,18 @@ public final class Bootstrap {
 
     private void saveDefaults() {
         plugin.saveDefaultConfig();
-        plugin.saveResource("skills.yml", false);
-        plugin.saveResource("storage.yml", false);
-        plugin.saveResource("abilities.yml", false);
+        for (String name : new String[] {"skills.yml", "storage.yml", "abilities.yml"}) {
+            if (!new java.io.File(plugin.getDataFolder(), name).exists()) {
+                plugin.saveResource(name, false);
+            }
+        }
     }
 
     private void registerListeners(@NotNull final SkillManager skillManager,
                                    @NotNull final AbilityManager abilityManager,
                                    @NotNull final ConfigManager configManager) {
         final var pm = plugin.getServer().getPluginManager();
-        pm.registerEvents(new SkillProfileListener(skillManager, abilityManager), plugin);
+        pm.registerEvents(new SkillProfileListener(skillManager, abilityManager, progressDisplay), plugin);
         pm.registerEvents(new SkillMenuListener(), plugin);
         pm.registerEvents(new AbilityMenuListener(), plugin);
     }
@@ -126,15 +158,17 @@ public final class Bootstrap {
     private void registerCommands(@NotNull final SkillManager skillManager,
                                   @NotNull final AbilityManager abilityManager,
                                   @NotNull final ConfigManager configManager,
+                                  @NotNull final LeaderboardCommand leaderboardCommand,
                                   @NotNull final AbilityDefinitionRegistry abilityDefinitionRegistry,
                                   @NotNull final AbilityOverviewMenu abilityOverviewMenu,
                                   @NotNull final SkillProgressMenu skillProgressMenu) {
         Objects.requireNonNull(plugin.getCommand("ezskills"))
-                .setExecutor(new EzSkillsCommand(skillManager, abilityManager, configManager, plugin));
+                .setExecutor(new EzSkillsCommand(
+                        skillManager, abilityManager, configManager, plugin, leaderboardCommand, holograms));
         Objects.requireNonNull(plugin.getCommand("ezskills"))
                 .setTabCompleter(new EzSkillsTabCompleter(abilityDefinitionRegistry));
         Objects.requireNonNull(plugin.getCommand("skills"))
-                .setExecutor(new SkillsCommand(skillManager, skillProgressMenu));
+                .setExecutor(new SkillsCommand(skillManager, skillProgressMenu, progressDisplay));
         Objects.requireNonNull(plugin.getCommand("abilities"))
                 .setExecutor(new AbilitiesCommand(abilityOverviewMenu));
     }

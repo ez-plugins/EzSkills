@@ -1,6 +1,7 @@
 package com.github.ezplugins.ezskills.skill;
 
 import com.github.ezplugins.ezskills.ability.AbilityManager;
+import com.github.ezplugins.ezskills.display.ProgressDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -22,10 +23,14 @@ public final class SkillProfileListener implements Listener {
     /** Manages ability states that must be cleared on disconnect. */
     private final AbilityManager abilityManager;
 
+    private final ProgressDisplay display;
+
     public SkillProfileListener(@NotNull SkillManager skillManager,
-                                @NotNull AbilityManager abilityManager) {
+                                @NotNull AbilityManager abilityManager,
+                                @NotNull ProgressDisplay display) {
         this.skillManager = skillManager;
         this.abilityManager = abilityManager;
+        this.display = display;
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -35,6 +40,7 @@ public final class SkillProfileListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(@NotNull PlayerQuitEvent event) {
+        display.onQuit(event.getPlayer());
         skillManager.unloadProfile(event.getPlayer().getUniqueId());
         abilityManager.removePlayer(event.getPlayer().getUniqueId());
     }

@@ -7,39 +7,21 @@ nav_order: 3
 
 # Events
 
-All EzSkills events are found in the package `com.github.ezplugins.ezskills.api.event`.
+Events are in `com.github.ezplugins.ezskills.api.event`.
 
-## SkillLevelUpEvent
+- `SkillLevelUpEvent` reports a built-in skill level increase.
+- `EzSkillsAbilityPrepareEvent` reports preparation.
+- `EzSkillsAbilityActivateEvent` reports activation.
+- `EzSkillsAbilityDeactivateEvent` reports expiry or cancellation, including when a loadout switch removes an active ability.
 
-Fired when a player's skill increases by one level.
-
-```java
-@EventHandler
-public void onLevelUp(SkillLevelUpEvent event) {
-    Player player   = event.getPlayer();
-    SkillType skill = event.getSkillType();
-    int oldLevel    = event.getOldLevel();
-    int newLevel    = event.getNewLevel();
-
-    player.sendMessage("You reached " + skill.name() + " level " + newLevel + "!");
-}
-```
-
-## EzSkillsAbilityPrepareEvent
-
-Fired when an ability enters the prepared (charged) state.
+Use `getAbilityName()` to identify abilities in event handlers. Custom abilities can have a null `getAbilityType()`.
 
 ```java
 @EventHandler
-public void onPrepare(EzSkillsAbilityPrepareEvent event) {
-    event.getPlayer().sendMessage(event.getAbilityType().name() + " is ready!");
+public void onActivate(EzSkillsAbilityActivateEvent event) {
+    if (!"EZMINE_ORE_VISION".equals(event.getAbilityName())) return;
+    // Apply the effect to event.getPlayer().
 }
 ```
 
-## EzSkillsAbilityActivateEvent
-
-Fired when an ability is activated.
-
-## EzSkillsAbilityDeactivateEvent
-
-Fired when an ability expires or is cancelled.
+Player events run on the player's owning thread. Schedule other world or entity operations using the appropriate Folia scheduler.

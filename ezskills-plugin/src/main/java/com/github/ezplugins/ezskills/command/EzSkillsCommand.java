@@ -3,13 +3,10 @@ package com.github.ezplugins.ezskills.command;
 import com.github.ezplugins.ezskills.ability.AbilityManager;
 import com.github.ezplugins.ezskills.ability.AbilityType;
 import com.github.ezplugins.ezskills.config.ConfigManager;
+import com.github.ezplugins.ezskills.hologram.LeaderboardHolograms;
 import com.github.ezplugins.ezskills.skill.SkillManager;
-import com.github.ezplugins.ezskills.skill.SkillProfile;
-import com.github.ezplugins.ezskills.skill.SkillProfileModel;
 import com.github.ezplugins.ezskills.skill.SkillProgress;
 import com.github.ezplugins.ezskills.skill.SkillType;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -52,14 +49,21 @@ public final class EzSkillsCommand implements CommandExecutor {
     /** Plugin instance used for scheduling callbacks back onto the main thread. */
     private final JavaPlugin plugin;
 
+    private final LeaderboardCommand leaderboardCommand;
+
+    private final LeaderboardHolograms holograms;
+
     public EzSkillsCommand(@NotNull SkillManager skillManager,
                            @NotNull AbilityManager abilityManager,
                            @NotNull ConfigManager configManager,
-                           @NotNull JavaPlugin plugin) {
+                           @NotNull JavaPlugin plugin, @NotNull LeaderboardCommand leaderboardCommand,
+                           @NotNull LeaderboardHolograms holograms) {
         this.skillManager = skillManager;
         this.abilityManager = abilityManager;
         this.configManager = configManager;
         this.plugin = plugin;
+        this.leaderboardCommand = leaderboardCommand;
+        this.holograms = holograms;
     }
 
     @Override
@@ -72,7 +76,7 @@ public final class EzSkillsCommand implements CommandExecutor {
             return true;
         }
 
-        return switch (args[0].toLowerCase()) {
+        return switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
             case "get"      -> handleGet(sender, args);
             case "info"     -> handleInfo(sender, args);
             case "addxp"    -> handleAddXp(sender, args);
@@ -80,6 +84,7 @@ public final class EzSkillsCommand implements CommandExecutor {
             case "reset"    -> handleReset(sender, args);
             case "resetall" -> handleResetAll(sender, args);
             case "top"      -> handleTop(sender, args);
+            case "hologram" -> handleHologram(sender, args);
             case "ability"  -> handleAbility(sender, args);
             case "reload"   -> handleReload(sender);
             default -> {
@@ -129,8 +134,8 @@ public final class EzSkillsCommand implements CommandExecutor {
         }
         final String displayName = target.getName() != null ? target.getName() : args[1];
         sender.sendMessage(ChatColor.GRAY + "Loading profile for " + displayName + "...");
-        skillManager.loadProfile(target.getUniqueId()).thenAccept(profile ->
-            Bukkit.getScheduler().runTask(plugin, () -> {
+        skillManager.readProfile(target.getUniqueId()).thenAccept(profile ->
+            runForSender(sender, () -> {
                 sender.sendMessage(ChatColor.GOLD + "=== " + displayName + " Skills ===");
                 for (final SkillType type : SkillType.values()) {
                     final SkillProgress progress = profile.getProgress(type);
@@ -140,7 +145,10 @@ public final class EzSkillsCommand implements CommandExecutor {
                             + String.format("%,.1f", progress.getExperience()));
                 }
             })
-        );
+        ).exceptionally(error -> {
+            runForSender(sender, () -> sender.sendMessage(ChatColor.RED + "Could not load profile."));
+            return null;
+        });
         return true;
     }
 
@@ -171,12 +179,12 @@ public final class EzSkillsCommand implements CommandExecutor {
             sender.sendMessage(ChatColor.RED + "Invalid amount: " + args[3]);
             return true;
         }
-        if (amount <= 0) {
+        if (!Double.isFinite(amount) || amount <= 0) {
             sender.sendMessage(ChatColor.RED + "Amount must be positive.");
             return true;
         }
         if (skillManager.getCachedProfile(target.getUniqueId()) == null) {
-            sender.sendMessage(ChatColor.RED + args[1] + " is offline — load their profile first with /ezskills info.");
+            sender.sendMessage(ChatColor.RED + args[1] + " has no loaded profile.");
             return true;
         }
         skillManager.addExperience(target.getUniqueId(), type, amount);
@@ -213,7 +221,7 @@ public final class EzSkillsCommand implements CommandExecutor {
             return true;
         }
         if (skillManager.getCachedProfile(target.getUniqueId()) == null) {
-            sender.sendMessage(ChatColor.RED + args[1] + " is offline — load their profile first with /ezskills info.");
+            sender.sendMessage(ChatColor.RED + args[1] + " has no loaded profile.");
             return true;
         }
         skillManager.setLevel(target.getUniqueId(), type, level);
@@ -242,7 +250,7 @@ public final class EzSkillsCommand implements CommandExecutor {
             return true;
         }
         if (skillManager.getCachedProfile(target.getUniqueId()) == null) {
-            sender.sendMessage(ChatColor.RED + args[1] + " is offline — load their profile first with /ezskills info.");
+            sender.sendMessage(ChatColor.RED + args[1] + " has no loaded profile.");
             return true;
         }
         skillManager.resetSkill(target.getUniqueId(), type);
@@ -262,7 +270,7 @@ public final class EzSkillsCommand implements CommandExecutor {
             return true;
         }
         if (skillManager.getCachedProfile(target.getUniqueId()) == null) {
-            sender.sendMessage(ChatColor.RED + args[1] + " is offline — load their profile first with /ezskills info.");
+            sender.sendMessage(ChatColor.RED + args[1] + " has no loaded profile.");
             return true;
         }
         skillManager.resetAllSkills(target.getUniqueId());
@@ -275,70 +283,7 @@ public final class EzSkillsCommand implements CommandExecutor {
     // -------------------------------------------------------------------------
 
     private boolean handleTop(CommandSender sender, String[] args) {
-        if (args.length < 2) {
-            sender.sendMessage(ChatColor.RED + "Usage: /ezskills top <skill> [limit]");
-            return true;
-        }
-        final SkillType type = SkillType.fromString(args[1]);
-        if (type == null) {
-            sender.sendMessage(ChatColor.RED + "Unknown skill: " + args[1]);
-            return true;
-        }
-        final int limit;
-        if (args.length >= 3) {
-            final int parsed;
-            try {
-                parsed = Integer.parseInt(args[2]);
-            }
-            catch (NumberFormatException e) {
-                sender.sendMessage(ChatColor.RED + "Invalid limit: " + args[2]);
-                return true;
-            }
-            limit = Math.max(1, Math.min(20, parsed));
-        }
-        else {
-            limit = 10;
-        }
-
-        try {
-            final List<SkillProfileModel> top =
-                    skillManager.queryLeaderboard(type, limit);
-            if (top.isEmpty()) {
-                sender.sendMessage(ChatColor.GRAY + "No data found for " + type.name() + ".");
-                return true;
-            }
-            sender.sendMessage(ChatColor.GOLD + "=== Top " + limit
-                    + " " + formatSkillName(type.name()) + " Players ===");
-            int rank = 1;
-            for (final SkillProfileModel model : top) {
-                final String name = resolvePlayerName(model.getId());
-                final int level = model.getAs(type.name().toLowerCase() + "_level", Integer.class, 1);
-                sender.sendMessage(ChatColor.GRAY + "" + rank + ". "
-                        + ChatColor.WHITE + name
-                        + ChatColor.GRAY + " — Level " + ChatColor.GOLD + level);
-                rank++;
-            }
-        }
-        catch (Exception e) {
-            sender.sendMessage(ChatColor.RED + "Leaderboard unavailable"
-                    + " (MySQL storage required).");
-            // Online-only fallback
-            final List<Map.Entry<UUID, SkillProfile>> online =
-                    skillManager.getOnlineLeaderboard(type, limit);
-            if (!online.isEmpty()) {
-                sender.sendMessage(ChatColor.GRAY + "Showing online players only:");
-                int rank = 1;
-                for (final Map.Entry<UUID, SkillProfile> entry : online) {
-                    final OfflinePlayer op = Bukkit.getOfflinePlayer(entry.getKey());
-                    final String name = op.getName() != null ? op.getName() : entry.getKey().toString();
-                    final int level = entry.getValue().getProgress(type).getLevel();
-                    sender.sendMessage(ChatColor.GRAY + "" + rank + ". "
-                            + ChatColor.WHITE + name
-                            + ChatColor.GRAY + " — Level " + ChatColor.GOLD + level);
-                    rank++;
-                }
-            }
-        }
+        leaderboardCommand.execute(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
         return true;
     }
 
@@ -361,9 +306,38 @@ public final class EzSkillsCommand implements CommandExecutor {
             sender.sendMessage(ChatColor.RED + "Unknown ability: " + args[2]);
             return true;
         }
-        abilityManager.activateAbility(target, abilityType);
+        target.getScheduler().run(plugin, task -> abilityManager.activateAbility(target, abilityType), null);
         sender.sendMessage(ChatColor.GREEN + "Activated " + abilityType.name()
                 + " for " + target.getName() + ".");
+        return true;
+    }
+
+    private void runForSender(CommandSender sender, Runnable action) {
+        if (sender instanceof Player player) {
+            player.getScheduler().run(plugin, task -> action.run(), null);
+        }
+        else {
+            Bukkit.getGlobalRegionScheduler().run(plugin, task -> action.run());
+        }
+    }
+
+    private boolean handleHologram(CommandSender sender, String[] args) {
+        if (args.length == 2 && args[1].equalsIgnoreCase("refresh")) {
+            sender.sendMessage(holograms.refreshNow()
+                    ? ChatColor.GREEN + "Hologram refresh requested."
+                    : ChatColor.RED + "Hologram service is unavailable.");
+            return true;
+        }
+        if (args.length == 3 && args[1].equalsIgnoreCase("remove")) {
+            Bukkit.getGlobalRegionScheduler().execute(plugin, () -> {
+                final boolean removed = holograms.removeConfigured(args[2]);
+                runForSender(sender, () -> sender.sendMessage(removed
+                        ? ChatColor.GREEN + "Hologram configuration removed."
+                        : ChatColor.RED + "Unknown hologram ID."));
+            });
+            return true;
+        }
+        sender.sendMessage(ChatColor.RED + "Usage: /ezskills hologram <refresh|remove <id>>");
         return true;
     }
 
@@ -394,13 +368,7 @@ public final class EzSkillsCommand implements CommandExecutor {
         if (online != null) {
             return online;
         }
-        // Search the server's known offline-player cache
-        for (OfflinePlayer op : Bukkit.getOfflinePlayers()) {
-            if (name.equalsIgnoreCase(op.getName())) {
-                return op;
-            }
-        }
-        return null;
+        return Bukkit.getOfflinePlayerIfCached(name);
     }
 
     /**
@@ -420,7 +388,7 @@ public final class EzSkillsCommand implements CommandExecutor {
     }
 
     private static String formatSkillName(String name) {
-        final String lower = name.toLowerCase().replace('_', ' ');
+        final String lower = name.toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
         if (lower.isEmpty()) {
             return lower;
         }
@@ -437,6 +405,7 @@ public final class EzSkillsCommand implements CommandExecutor {
         sender.sendMessage(ChatColor.YELLOW + "/ezskills resetall <player>");
         sender.sendMessage(ChatColor.YELLOW + "/ezskills top <skill> [limit]");
         sender.sendMessage(ChatColor.YELLOW + "/ezskills ability <player> <ability>");
+        sender.sendMessage(ChatColor.YELLOW + "/ezskills hologram <refresh|remove <id>>");
         sender.sendMessage(ChatColor.YELLOW + "/ezskills reload");
     }
 }

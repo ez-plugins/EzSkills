@@ -13,7 +13,6 @@ Mining tracks the experience a player earns from excavating ores and stone.
 
 - **Enum constant:** `MINING`
 - **GUI icon:** Diamond Pickaxe
-- **Associated ability:** [Spelunker](../abilities/spelunker)
 
 ---
 

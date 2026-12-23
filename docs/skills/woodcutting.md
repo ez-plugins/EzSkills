@@ -13,7 +13,6 @@ Woodcutting tracks the experience a player earns from harvesting wood.
 
 - **Enum constant:** `WOODCUTTING`
 - **GUI icon:** Oak Log
-- **Associated ability:** [Lumberjack](../abilities/lumberjack)
 
 ---
 

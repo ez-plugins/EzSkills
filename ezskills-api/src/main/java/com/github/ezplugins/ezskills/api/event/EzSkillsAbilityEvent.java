@@ -42,7 +42,7 @@ public abstract class EzSkillsAbilityEvent extends PlayerEvent {
      */
     protected EzSkillsAbilityEvent(@NotNull Player player, @NotNull String abilityName) {
         super(player);
-        this.abilityName = abilityName.toUpperCase();
+        this.abilityName = abilityName.toUpperCase(java.util.Locale.ROOT);
         this.abilityType = AbilityType.fromString(abilityName);
     }
 

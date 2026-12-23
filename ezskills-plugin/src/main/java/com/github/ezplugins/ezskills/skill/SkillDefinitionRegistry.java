@@ -28,8 +28,8 @@ public final class SkillDefinitionRegistry {
      * @param definition the definition to register
      * @throws IllegalArgumentException if the name matches a built-in {@link SkillType}
      */
-    public void register(@NotNull final SkillDefinition definition) {
-        final String upper = definition.getName().toUpperCase();
+    public synchronized void register(@NotNull final SkillDefinition definition) {
+        final String upper = definition.getName().toUpperCase(java.util.Locale.ROOT);
         if (SkillType.fromString(upper) != null) {
             throw new IllegalArgumentException(
                     "Cannot register a custom skill with the same name as a built-in SkillType: " + upper);
@@ -80,7 +80,7 @@ public final class SkillDefinitionRegistry {
     @NotNull
     public List<String> getNames() {
         return definitions.stream()
-                .map(d -> d.getName().toUpperCase())
+                .map(d -> d.getName().toUpperCase(java.util.Locale.ROOT))
                 .toList();
     }
 }

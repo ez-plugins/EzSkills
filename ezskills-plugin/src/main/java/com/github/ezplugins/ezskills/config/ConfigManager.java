@@ -17,14 +17,19 @@ public final class ConfigManager {
     /** The owning plugin instance. */
     private final JavaPlugin plugin;
 
+    /** Loaded main configuration. */
+    private volatile FileConfiguration mainConfig;
+
+    private volatile Runnable reloadListener;
+
     /** Loaded {@code skills.yml} configuration. */
-    private FileConfiguration skillsConfig;
+    private volatile FileConfiguration skillsConfig;
 
     /** Loaded {@code storage.yml} configuration. */
-    private FileConfiguration storageConfig;
+    private volatile FileConfiguration storageConfig;
 
     /** Loaded {@code abilities.yml} configuration. */
-    private FileConfiguration abilitiesConfig;
+    private volatile FileConfiguration abilitiesConfig;
 
     /**
      * Creates a new ConfigManager for the given plugin.
@@ -40,9 +45,23 @@ public final class ConfigManager {
      */
     public void reload() {
         plugin.reloadConfig();
+        mainConfig = plugin.getConfig();
         skillsConfig    = loadConfig("skills.yml");
         storageConfig   = loadConfig("storage.yml");
         abilitiesConfig = loadConfig("abilities.yml");
+        final Runnable listener = reloadListener;
+        if (listener != null) {
+            listener.run();
+        }
+    }
+
+    /**
+     * Registers a callback for subsequent configuration reloads.
+     *
+     * @param listener callback invoked after loading all files
+     */
+    public void setReloadListener(Runnable listener) {
+        reloadListener = listener;
     }
 
     /**
@@ -82,7 +101,7 @@ public final class ConfigManager {
      */
     @NotNull
     public FileConfiguration getMainConfig() {
-        return plugin.getConfig();
+        return mainConfig;
     }
 
     // -------------------------------------------------------------------------
@@ -102,8 +121,8 @@ public final class ConfigManager {
     public double getXpMultiplier(@NotNull final String pluginName,
                                   @NotNull final String skillName) {
         final String key = "plugin-overrides." + pluginName
-                + "." + skillName.toLowerCase() + ".xp-multiplier";
-        return plugin.getConfig().getDouble(key, 1.0);
+                + "." + skillName.toLowerCase(java.util.Locale.ROOT) + ".xp-multiplier";
+        return mainConfig.getDouble(key, 1.0);
     }
 
     /**
@@ -119,8 +138,8 @@ public final class ConfigManager {
     public boolean isSkillEnabled(@NotNull final String pluginName,
                                   @NotNull final String skillName) {
         final String key = "plugin-overrides." + pluginName
-                + "." + skillName.toLowerCase() + ".enabled";
-        return plugin.getConfig().getBoolean(key, true);
+                + "." + skillName.toLowerCase(java.util.Locale.ROOT) + ".enabled";
+        return mainConfig.getBoolean(key, true);
     }
 
     private FileConfiguration loadConfig(final String name) {

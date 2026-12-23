@@ -1,14 +1,24 @@
 name: EzSkills
 version: '${project.version}'
 main: com.github.ezplugins.ezskills.EzSkills
-api-version: '1.21'
+api-version: '26.3'
+folia-supported: true
 description: Lightweight skill progression system
 authors: [ ez-plugins ]
 website: https://github.com/ez-plugins/EzSkills
 softdepend:
   - EzCountdown
+  - DecentHolograms
 
 commands:
+  loadout:
+    description: Save and switch ability combinations
+    usage: /loadout <list|abilities|save|select|delete|clear>
+    permission: ezskills.use
+  skilltop:
+    description: View global or per-skill leaderboards
+    usage: /skilltop [global|skill] [limit]
+    permission: ezskills.use
   ezskills:
     description: EzSkills admin command
     usage: /ezskills <subcommand>

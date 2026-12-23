@@ -170,6 +170,130 @@ public interface EzSkillsService {
     List<AbilityDefinition> getRegisteredAbilities();
 
     /**
+     * Returns a cached or asynchronously loaded leaderboard. A null skill selects the global ranking.
+     *
+     * @param skillName registered skill name, or null for global
+     * @param limit maximum results, from 1 to 100
+     * @return future containing ranked results
+     */
+    default java.util.concurrent.CompletableFuture<List<LeaderboardEntry>> getLeaderboard(
+            @Nullable String skillName, int limit) {
+        return java.util.concurrent.CompletableFuture.failedFuture(
+                new UnsupportedOperationException("Leaderboards are unavailable"));
+    }
+
+    /**
+     * Registers an ability owned by a plugin.
+     *
+     * @param source owning plugin
+     * @param definition ability definition
+     */
+    default void registerAbility(@NotNull Plugin source, @NotNull AbilityDefinition definition) {
+        registerAbility(definition);
+    }
+
+    /**
+     * Returns the plugin name supplied when registering an ability.
+     *
+     * @param abilityName ability identifier
+     * @return source plugin name or null
+     */
+    @Nullable
+    default String getAbilitySource(@NotNull String abilityName) {
+        return null;
+    }
+
+    /**
+     * Returns whether a registered ability is unlocked for a loaded player.
+     *
+     * @param playerId player UUID
+     * @param abilityName ability identifier
+     * @return whether the skill requirement is met
+     */
+    default boolean isAbilityUnlocked(@NotNull UUID playerId, @NotNull String abilityName) {
+        return false;
+    }
+
+    /**
+     * Returns whether an unlocked ability is available in the selected combination.
+     *
+     * @param playerId player UUID
+     * @param abilityName ability identifier
+     * @return whether the ability can be used
+     */
+    default boolean isAbilityEquipped(@NotNull UUID playerId, @NotNull String abilityName) {
+        return false;
+    }
+
+    /**
+     * Returns saved combinations for a loaded player.
+     *
+     * @param playerId player UUID
+     * @return immutable name-to-abilities map
+     */
+    default java.util.Map<String, List<String>> getAbilityLoadouts(@NotNull UUID playerId) {
+        return java.util.Map.of();
+    }
+
+    /**
+     * Returns the selected combination, or null when no combination is selected.
+     *
+     * @param playerId player UUID
+     * @return selected name or null
+     */
+    @Nullable
+    default String getSelectedAbilityLoadout(@NotNull UUID playerId) {
+        return null;
+    }
+
+    /**
+     * Saves or replaces a combination using unlocked abilities.
+     *
+     * @param playerId player UUID
+     * @param name combination name
+     * @param abilities ability identifiers
+     * @return future indicating success
+     */
+    default java.util.concurrent.CompletableFuture<Boolean> saveAbilityLoadout(
+            @NotNull UUID playerId, @NotNull String name, @NotNull List<String> abilities) {
+        return java.util.concurrent.CompletableFuture.completedFuture(false);
+    }
+
+    /**
+     * Selects a saved combination if its abilities are still unlocked.
+     *
+     * @param playerId player UUID
+     * @param name combination name
+     * @return future indicating success
+     */
+    default java.util.concurrent.CompletableFuture<Boolean> selectAbilityLoadout(
+            @NotNull UUID playerId, @NotNull String name) {
+        return java.util.concurrent.CompletableFuture.completedFuture(false);
+    }
+
+    /**
+     * Deletes a saved combination.
+     *
+     * @param playerId player UUID
+     * @param name combination name
+     * @return future indicating success
+     */
+    default java.util.concurrent.CompletableFuture<Boolean> deleteAbilityLoadout(
+            @NotNull UUID playerId, @NotNull String name) {
+        return java.util.concurrent.CompletableFuture.completedFuture(false);
+    }
+
+    /**
+     * Clears the selection, allowing all unlocked abilities again.
+     *
+     * @param playerId player UUID
+     * @return future indicating success
+     */
+    default java.util.concurrent.CompletableFuture<Boolean> clearAbilityLoadout(@NotNull UUID playerId) {
+        return java.util.concurrent.CompletableFuture.completedFuture(false);
+    }
+
+    /**
      * Reloads all plugin configuration files.
      */
     void reloadConfigs();

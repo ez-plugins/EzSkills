@@ -13,7 +13,6 @@ Acrobatics tracks the experience a player earns from physical movement such as j
 
 - **Enum constant:** `ACROBATICS`
 - **GUI icon:** Feather
-- **Associated ability:** None (built-in)
 
 ---
 

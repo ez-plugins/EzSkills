@@ -3,76 +3,18 @@ layout: default
 title: Abilities
 parent: Server Owners
 nav_order: 5
-has_children: true
 ---
 
 # Abilities
-{: .no_toc }
 
-Each skill has one associated ability. Click an ability for its individual timing and configuration.
+EzSkills includes `TREE_FELLER` for Woodcutting. Other plugins can register abilities for built-in or custom skills. Effects are handled by integrations listening to ability events.
 
-## Table of contents
-{: .no_toc .text-delta }
+## Loadouts
 
-1. TOC
-{:toc}
+Use `/loadout abilities` to see unlocked abilities, then save a combination with `/loadout save <name> <ability>...` and equip it with `/loadout select <name>`.
 
----
+With no selection, all unlocked abilities are available. Selecting a loadout limits preparation and activation to its abilities. Switching ends excluded active abilities. Use `/loadout clear` to remove the selection while keeping saved combinations.
 
-## Built-in abilities
+## Timing
 
-| Ability | Enum | Skill |
-|---------|------|-------|
-| [Lumberjack](abilities/lumberjack) | `LUMBERJACK` | [Woodcutting](skills/woodcutting) |
-| [Spelunker](abilities/spelunker) | `SPELUNKER` | [Mining](skills/mining) |
-| [Angler](abilities/angler) | `ANGLER` | [Fishing](skills/fishing) |
-| [Warrior](abilities/warrior) | `WARRIOR` | [Fighting](skills/fighting) |
-
-{: .note }
-Abilities fire Bukkit events when they activate. The actual in-game effect is applied by your server's integration or companion plugin. See [Developer Docs](../developer) for details.
-
----
-
-## Ability lifecycle
-
-```
-Inactive → Preparing → Active → Cooldown → Inactive
-```
-
-| State | Description |
-|-------|-------------|
-| **Inactive** | Ready; no cooldown active |
-| **Preparing** | Charged: the player has `preparation-window-seconds` seconds to trigger activation |
-| **Active** | Live for `duration-ticks` ticks; fires `EzSkillsAbilityActivateEvent` |
-| **Cooldown** | Must wait `cooldown-seconds` seconds before preparing again |
-
----
-
-## Timing configuration
-
-Each ability is configured in `abilities.yml`:
-
-```yaml
-tree_feller:                          # ability enum name in lower_snake_case
-  preparation-window-seconds: 3.0    # seconds the ability stays "prepared"
-  duration-ticks:             100    # ticks the ability remains active (20 ticks = 1 s)
-  cooldown-seconds:           120.0  # cooldown in seconds after expiry
-```
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `preparation-window-seconds` | `double` | `3.0` | Preparation window in seconds |
-| `duration-ticks` | `int` | `100` | Active duration in ticks (20 ticks = 1 s) |
-| `cooldown-seconds` | `double` | `120.0` | Post-expiry cooldown in seconds |
-
----
-
-## Force-activating (admin)
-
-Skip the preparation state and activate an ability directly:
-
-```
-/ezskills ability <player> <ability>
-```
-
-See [Commands](commands) for the full admin reference.
+Built-in ability timing is configured in `abilities.yml`. Custom abilities provide timing through their definitions. See [Commands](commands) for administration and [Configuration](configuration) for loadout limits.

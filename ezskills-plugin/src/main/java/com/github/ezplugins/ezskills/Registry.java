@@ -18,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
 public final class Registry {
 
     /** Singleton; non-null only while the plugin is enabled. */
-    private static Registry instance;
+    private static volatile Registry instance;
 
     /** Manages configuration files for the plugin. */
     private final ConfigManager configManager;

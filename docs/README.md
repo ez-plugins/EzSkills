@@ -1,15 +1,18 @@
 # EzSkills Documentation
 
-Welcome to the EzSkills documentation.
+## Server owners
 
-## Contents
+- [Installation](installation.md)
+- [Configuration](configuration.md)
+- [Skills](skills.md)
+- [Abilities and loadouts](abilities.md)
+- [Commands](commands.md)
+- [Storage](storage.md)
 
-- [Getting Started](getting_started.md)
-- **API**
-  - [Skills](api/skills.md)
-  - [Abilities](api/abilities.md)
-  - [Events](api/events.md)
-- **Storage**
-  - [Overview](storage/storage.md)
-  - [YAML](storage/yaml.md)
-  - [MySQL](storage/mysql.md)
+## Plugin developers
+
+- [Getting started](getting_started.md)
+- [API reference](api.md)
+- [Skills](api/skills.md)
+- [Abilities and loadouts](api/abilities.md)
+- [Events](api/events.md)

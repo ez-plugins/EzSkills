@@ -77,6 +77,16 @@ public interface AbilityDefinition {
     String getSkillName();
 
     /**
+     * Returns the minimum level in the associated skill needed to unlock this ability.
+     * Abilities without an associated skill are always unlocked.
+     *
+     * @return required level, at least 1
+     */
+    default int getRequiredSkillLevel() {
+        return 1;
+    }
+
+    /**
      * Returns the preparation window in seconds — how long after entering the preparing state the
      * player has before the charge expires.
      *

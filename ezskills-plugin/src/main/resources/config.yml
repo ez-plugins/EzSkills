@@ -1,5 +1,10 @@
 # EzSkills configuration
 
+# Saved ability combinations per player.
+ability-loadouts:
+  max-loadouts: 5
+  max-abilities: 3
+
 # GUI settings
 gui:
   title: "&6Skills"
@@ -13,6 +18,33 @@ notifications:
     enabled: true
     duration: 5
     message: "&6\u2b06 {player} reached {skill} Level {level}!"
+# Show recent XP awards to the receiving player. Use action_bar, boss_bar or xp.
+# XP mode temporarily changes the client display and restores vanilla XP afterwards.
+progress-display:
+  enabled: false
+  mode: action_bar
+  duration-seconds: 4
+  message: "&6{skill} &7Lv. &f{level} &7{xp}/{required} XP"
+
+# Hologram provider: auto uses DecentHolograms when available, otherwise native TextDisplays.
+# Set to native to always use TextDisplays.
+hologram-provider: auto
+
+# Hologram refresh interval in seconds. Minimum 1 second.
+hologram-update-interval-seconds: 30
+
+# Each key becomes a hologram named ezskills_<key>.
+# The world must already be loaded.
+# leaderboard-holograms:
+#   spawn:
+#     world: world
+#     x: 0.5
+#     y: 80
+#     z: 0.5
+#     skill: global
+#     limit: 10
+leaderboard-holograms: {}
+
 # Per-plugin XP overrides
 # Control how much XP each third-party plugin can award per skill, and whether it
 # is allowed to award XP for a skill at all.

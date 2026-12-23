@@ -31,7 +31,7 @@ public enum SkillType {
             return null;
         }
         try {
-            return valueOf(name.toUpperCase());
+            return valueOf(name.toUpperCase(java.util.Locale.ROOT));
         }
         catch (IllegalArgumentException e) {
             return null;

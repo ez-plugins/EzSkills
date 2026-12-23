@@ -6,82 +6,40 @@ nav_order: 6
 ---
 
 # Commands
-{: .no_toc }
 
-## Table of contents
-{: .no_toc .text-delta }
+## Players
 
-1. TOC
-{:toc}
-
----
-
-## Player command
-
-### `/skills`
-
-Opens the skill progress overview GUI.
-
-**Permission:** none (available to all players by default)
-
-### `/abilities`
-
-Opens the ability overview GUI, showing the current state (Ready / Preparing / Active) of every ability registered on the server.
-
-**Permission:** `ezskills.use`
-
----
-
-## Admin command
-
-All admin subcommands use `/ezskills` and require the `ezskills.admin` permission.
-
-### Inspection
+These commands require `ezskills.use`, granted by default.
 
 | Command | Description |
 |---------|-------------|
-| `/ezskills get <player> <skill>` | Prints the level and XP of one skill for a player. |
-| `/ezskills info <player>` | Prints a full skill overview. Supports offline players; loads from storage asynchronously. |
+| `/skills` | Open skill progress |
+| `/skills hud` | Toggle progress display for this session |
+| `/abilities` | View ability states |
+| `/loadout list` | List saved combinations and selection |
+| `/loadout abilities` | List unlocked abilities |
+| `/loadout save <name> <ability>...` | Save or replace a combination |
+| `/loadout select <name>` | Equip a saved combination |
+| `/loadout delete <name>` | Delete a combination |
+| `/loadout clear` | Clear the selection |
+| `/skilltop [global\|skill] [limit]` | View rankings, with a limit from 1 to 100 |
 
-### Mutation
+## Administrators
 
-| Command | Description |
-|---------|-------------|
-| `/ezskills addxp <player> <skill> <amount>` | Adds the given amount of XP to a skill. Fires level-up events if thresholds are crossed. |
-| `/ezskills setlevel <player> <skill> <level>` | Sets the skill level directly, resetting XP to zero. |
-
-### Moderation
-
-| Command | Description |
-|---------|-------------|
-| `/ezskills reset <player> <skill>` | Resets one skill back to level 1 with zero XP. |
-| `/ezskills resetall <player>` | Resets **all** skills to level 1 with zero XP in a single save operation. |
-| `/ezskills top <skill> [limit]` | Shows the top `limit` players ranked by level (default 10, max 20). Requires MySQL storage. Falls back to online-only list when using YAML. |
-
-### Abilities
+All `/ezskills` commands require `ezskills.admin`.
 
 | Command | Description |
 |---------|-------------|
-| `/ezskills ability <player> <ability>` | Force-activates an ability for an online player, bypassing the preparation state. |
+| `/ezskills get <player> <skill>` | Inspect a skill |
+| `/ezskills info <player>` | Inspect a profile |
+| `/ezskills addxp <player> <skill> <amount>` | Award XP |
+| `/ezskills setlevel <player> <skill> <level>` | Set a level |
+| `/ezskills reset <player> <skill>` | Reset one skill |
+| `/ezskills resetall <player>` | Reset all skills |
+| `/ezskills top [global\|skill] [limit]` | View rankings |
+| `/ezskills ability <player> <ability>` | Activate an ability |
+| `/ezskills hologram refresh` | Request a refresh |
+| `/ezskills hologram remove <id>` | Remove a configured hologram |
+| `/ezskills reload` | Reload configuration |
 
-### Utilities
-
-| Command | Description |
-|---------|-------------|
-| `/ezskills reload` | Reloads all config files (`config.yml`, `skills.yml`, `abilities.yml`, `storage.yml`). |
-
----
-
-## Argument reference
-
-**`<skill>`**: any of: `WOODCUTTING`, `MINING`, `FISHING`, `FIGHTING` (case-insensitive)
-
-**`<ability>`**: any of: `LUMBERJACK`, `SPELUNKER`, `ANGLER`, `WARRIOR` (case-insensitive)
-
-**`<player>`**: player name (online or offline)
-
----
-
-## Tab completion
-
-All arguments support tab completion, including offline-player names for `info`, `reset`, and `resetall`.
+Skill and ability identifiers are case-insensitive.

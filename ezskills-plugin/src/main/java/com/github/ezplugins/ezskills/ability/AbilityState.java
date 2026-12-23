@@ -16,13 +16,15 @@ import java.time.Instant;
 public final class AbilityState {
 
     /** The time this ability was prepared; {@code null} if not prepared. */
-    private Instant preparedAt;
+    private volatile Instant preparedAt;
 
     /** Whether this ability is currently in the active state. */
-    private boolean active;
+    private volatile boolean active;
 
     /** The expiry time of the active state; {@code null} if no time limit. */
-    private Instant activeUntil;
+    private volatile Instant activeUntil;
+
+    private volatile long revision;
 
     public AbilityState() { }
 
@@ -50,7 +52,6 @@ public final class AbilityState {
             return false;
         }
         if (activeUntil != null && Instant.now().isAfter(activeUntil)) {
-            active = false;
             return false;
         }
         return true;
@@ -76,11 +77,17 @@ public final class AbilityState {
     public void setActiveDurationTicks(long durationTicks) {
         // 1 tick = 50 ms
         final long durationMillis = durationTicks * 50L;
+        revision++;
         this.activeUntil = Instant.now().plusMillis(durationMillis);
         this.active = true;
     }
 
+    public long getRevision() {
+        return revision;
+    }
+
     public void clear() {
+        revision++;
         this.preparedAt = null;
         this.active = false;
         this.activeUntil = null;
