@@ -43,7 +43,7 @@ And add the API artifact to your `pom.xml`:
 <dependency>
     <groupId>com.github.ez-plugins.EzSkills</groupId>
     <artifactId>ezskills-api</artifactId>
-    <version>2.0.3</version>
+    <version>2.1.0</version>
     <scope>provided</scope>
 </dependency>
 ```
@@ -257,5 +257,5 @@ If no entry exists, your `SkillDefinition` defaults are used automatically.
 ### Current limitations
 
 - Custom skills do **not** appear in the player's `/skills` GUI in this version.
-- `SkillLevelUpEvent` is **not** fired for custom skill level-ups in this version.
+- Custom skill level-ups do not currently fire `SkillLevelUpEvent`.
 - Progress is persisted using the column pattern `<skillname>_level` / `<skillname>_experience`.

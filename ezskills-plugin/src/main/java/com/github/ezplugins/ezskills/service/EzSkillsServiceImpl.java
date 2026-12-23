@@ -4,8 +4,11 @@ import com.github.ezplugins.ezskills.ability.AbilityDefinition;
 import com.github.ezplugins.ezskills.ability.AbilityDefinitionRegistry;
 import com.github.ezplugins.ezskills.ability.AbilityManager;
 import com.github.ezplugins.ezskills.ability.AbilityType;
+import com.github.ezplugins.ezskills.ability.LoadoutManager;
 import com.github.ezplugins.ezskills.api.EzSkillsService;
+import com.github.ezplugins.ezskills.api.LeaderboardEntry;
 import com.github.ezplugins.ezskills.config.ConfigManager;
+import com.github.ezplugins.ezskills.leaderboard.LeaderboardService;
 import com.github.ezplugins.ezskills.skill.SkillDefinition;
 import com.github.ezplugins.ezskills.skill.SkillDefinitionRegistry;
 import com.github.ezplugins.ezskills.skill.SkillManager;
@@ -13,6 +16,7 @@ import com.github.ezplugins.ezskills.skill.SkillProfile;
 import com.github.ezplugins.ezskills.skill.SkillType;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -45,6 +49,10 @@ public final class EzSkillsServiceImpl implements EzSkillsService {
     /** Registry of all registered ability definitions. */
     private final AbilityDefinitionRegistry abilityDefinitionRegistry;
 
+    private final LeaderboardService leaderboards;
+
+    private final LoadoutManager loadouts;
+
     /** Registry of all custom skill definitions registered by external plugins. */
     private final SkillDefinitionRegistry skillDefinitionRegistry;
 
@@ -57,19 +65,31 @@ public final class EzSkillsServiceImpl implements EzSkillsService {
      * @param configManager             the configuration manager
      * @param abilityDefinitionRegistry the ability definition registry
      * @param skillDefinitionRegistry   the skill definition registry
+     * @param leaderboards the leaderboard service
+     * @param loadouts ability combination manager
      */
     public EzSkillsServiceImpl(@NotNull final JavaPlugin plugin,
                                @NotNull final SkillManager skillManager,
                                @NotNull final AbilityManager abilityManager,
                                @NotNull final ConfigManager configManager,
                                @NotNull final AbilityDefinitionRegistry abilityDefinitionRegistry,
-                               @NotNull final SkillDefinitionRegistry skillDefinitionRegistry) {
+                               @NotNull final SkillDefinitionRegistry skillDefinitionRegistry,
+                               @NotNull final LeaderboardService leaderboards,
+                               @NotNull final LoadoutManager loadouts) {
         this.plugin = plugin;
         this.skillManager = skillManager;
         this.abilityManager = abilityManager;
         this.configManager = configManager;
         this.abilityDefinitionRegistry = abilityDefinitionRegistry;
         this.skillDefinitionRegistry = skillDefinitionRegistry;
+        this.leaderboards = leaderboards;
+        this.loadouts = loadouts;
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<List<LeaderboardEntry>>
+            getLeaderboard(@Nullable String skillName, int limit) {
+        return leaderboards.get(skillName, limit);
     }
 
     @Override
@@ -169,52 +189,52 @@ public final class EzSkillsServiceImpl implements EzSkillsService {
 
     @Override
     public void prepareAbility(@NotNull final UUID playerId, @NotNull final String abilityName) {
-        final Player player = Bukkit.getPlayer(playerId);
-        if (player == null) {
-            return;
-        }
-        final AbilityType type = AbilityType.fromString(abilityName);
-        if (type != null) {
-            abilityManager.prepareAbility(player, type);
-            return;
-        }
-        final AbilityDefinition def = findDefinition(abilityName);
-        if (def != null) {
-            final long windowMillis = (long) def.getPreparationWindowSeconds() * 1000L;
-            abilityManager.prepareCustomAbility(player, abilityName, windowMillis);
-        }
+        withPlayer(playerId, player -> {
+            if (!loadouts.equipped(playerId, abilityName)) {
+                return;
+            }
+            final AbilityType type = AbilityType.fromString(abilityName);
+            if (type != null) {
+                abilityManager.prepareAbility(player, type);
+                return;
+            }
+            final AbilityDefinition def = findDefinition(abilityName);
+            if (def != null) {
+                final long windowMillis = (long) def.getPreparationWindowSeconds() * 1000L;
+                abilityManager.prepareCustomAbility(player, abilityName, windowMillis);
+            }
+        });
     }
 
     @Override
     public void activateAbility(@NotNull final UUID playerId, @NotNull final String abilityName) {
-        final Player player = Bukkit.getPlayer(playerId);
-        if (player == null) {
-            return;
-        }
-        final AbilityType type = AbilityType.fromString(abilityName);
-        if (type != null) {
-            abilityManager.activateAbility(player, type);
-            return;
-        }
-        final AbilityDefinition def = findDefinition(abilityName);
-        if (def != null) {
-            final long durationTicks = (long) def.getActiveDurationSeconds() * 20L;
-            abilityManager.activateCustomAbility(player, abilityName, durationTicks);
-        }
+        withPlayer(playerId, player -> {
+            if (!loadouts.equipped(playerId, abilityName)) {
+                return;
+            }
+            final AbilityType type = AbilityType.fromString(abilityName);
+            if (type != null) {
+                abilityManager.activateAbility(player, type);
+                return;
+            }
+            final AbilityDefinition def = findDefinition(abilityName);
+            if (def != null) {
+                final long durationTicks = (long) def.getActiveDurationSeconds() * 20L;
+                abilityManager.activateCustomAbility(player, abilityName, durationTicks);
+            }
+        });
     }
 
     @Override
     public void deactivateAbility(@NotNull final UUID playerId, @NotNull final String abilityName) {
-        final Player player = Bukkit.getPlayer(playerId);
-        if (player == null) {
-            return;
-        }
-        final AbilityType type = AbilityType.fromString(abilityName);
-        if (type != null) {
-            abilityManager.deactivateAbility(player, type);
-            return;
-        }
-        abilityManager.deactivateCustomAbility(player, abilityName);
+        withPlayer(playerId, player -> {
+            final AbilityType type = AbilityType.fromString(abilityName);
+            if (type != null) {
+                abilityManager.deactivateAbility(player, type);
+                return;
+            }
+            abilityManager.deactivateCustomAbility(player, abilityName);
+        });
     }
 
     @Override
@@ -232,6 +252,61 @@ public final class EzSkillsServiceImpl implements EzSkillsService {
     }
 
     @Override
+    public void registerAbility(@NotNull Plugin source, @NotNull AbilityDefinition definition) {
+        abilityDefinitionRegistry.register(source.getName(), definition);
+    }
+
+    @Override
+    @Nullable
+    public String getAbilitySource(@NotNull String name) {
+        return abilityDefinitionRegistry.source(name);
+    }
+
+    @Override
+    public boolean isAbilityUnlocked(@NotNull UUID id, @NotNull String name) {
+        return loadouts.unlocked(id, name);
+    }
+
+    @Override
+    public boolean isAbilityEquipped(@NotNull UUID id, @NotNull String name) {
+        return loadouts.equipped(id, name);
+    }
+
+    @Override
+    public java.util.Map<String, List<String>> getAbilityLoadouts(@NotNull UUID id) {
+        return loadouts.get(id);
+    }
+
+    @Override
+    @Nullable
+    public String getSelectedAbilityLoadout(@NotNull UUID id) {
+        return loadouts.selected(id);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> saveAbilityLoadout(
+            @NotNull UUID id, @NotNull String name, @NotNull List<String> abilities) {
+        return loadouts.save(id, name, abilities);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> selectAbilityLoadout(
+            @NotNull UUID id, @NotNull String name) {
+        return loadouts.select(id, name);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> deleteAbilityLoadout(
+            @NotNull UUID id, @NotNull String name) {
+        return loadouts.delete(id, name);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> clearAbilityLoadout(@NotNull UUID id) {
+        return loadouts.clear(id);
+    }
+
+    @Override
     public void registerAbility(@NotNull final AbilityDefinition definition) {
         abilityDefinitionRegistry.register(definition);
     }
@@ -246,6 +321,19 @@ public final class EzSkillsServiceImpl implements EzSkillsService {
     @NotNull
     public Plugin asPlugin() {
         return plugin;
+    }
+
+    private void withPlayer(UUID playerId, Consumer<Player> action) {
+        final Player player = Bukkit.getPlayer(playerId);
+        if (player == null) {
+            return;
+        }
+        if (Bukkit.isOwnedByCurrentRegion(player)) {
+            action.accept(player);
+        }
+        else {
+            player.getScheduler().run(plugin, task -> action.accept(player), null);
+        }
     }
 
     /**

@@ -44,6 +44,8 @@ public final class StorageManager {
     /** Jaloquent repository used for all skill profile persistence. */
     private ModelRepository<SkillProfileModel> repository;
 
+    private YamlDataStore yamlStore;
+
     /**
      * Creates a new StorageManager.
      *
@@ -77,6 +79,22 @@ public final class StorageManager {
     }
 
     /**
+     * Returns whether the active backend supports SQL queries.
+     *
+     * @return true for MySQL storage
+     */
+    public java.util.List<SkillProfileModel> loadPlayers() throws Exception {
+        if (yamlStore != null) {
+            return yamlStore.loadPlayers();
+        }
+        return repository.query(new QueryBuilder().build());
+    }
+
+    public boolean isSqlBacked() {
+        return hikariDataSource != null;
+    }
+
+    /**
      * Closes the HikariCP connection pool if one is open.
      */
     public void shutdown() {
@@ -92,6 +110,10 @@ public final class StorageManager {
                 return createMySqlStore();
             }
             catch (Exception e) {
+                if (hikariDataSource != null) {
+                    hikariDataSource.close();
+                    hikariDataSource = null;
+                }
                 plugin.getLogger().log(Level.SEVERE,
                         "Failed to connect to MySQL, falling back to YAML storage.", e);
             }
@@ -99,7 +121,8 @@ public final class StorageManager {
         else if (!"yaml".equalsIgnoreCase(type)) {
             plugin.getLogger().warning("Unknown storage type '" + type + "', using yaml.");
         }
-        return new YamlDataStore(new File(plugin.getDataFolder(), "players.yml"));
+        yamlStore = new YamlDataStore(new File(plugin.getDataFolder(), "players.yml"));
+        return yamlStore;
     }
 
     private DataStore createMySqlStore() throws Exception {
@@ -132,20 +155,51 @@ public final class StorageManager {
         final String table = prefix + "player_skills";
         final DataSourceJdbcStore store = new DataSourceJdbcStore(hikariDataSource);
 
+        if (!table.matches("[a-zA-Z0-9_]+")) {
+            throw new IllegalArgumentException("Invalid table name");
+        }
         final SqlResult createSql = buildCreateTableQuery(table);
         store.executeUpdate(createSql.getSql(), createSql.getParameters());
 
+        ensureTextColumn(table, "custom_skills");
+        ensureTextColumn(table, "ability_loadouts");
         TableRegistry.register(table, table, buildColumnDefinitions());
 
         return store;
     }
 
+    private void ensureTextColumn(String table, String column) throws java.sql.SQLException {
+        try (var connection = hikariDataSource.getConnection();
+             var statement = connection.createStatement();
+             var result = statement.executeQuery("SELECT * FROM `" + table + "` LIMIT 0")) {
+            final var metadata = result.getMetaData();
+            for (int i = 1; i <= metadata.getColumnCount(); i++) {
+                if (column.equalsIgnoreCase(metadata.getColumnName(i))) {
+                    return;
+                }
+            }
+        }
+        try (var connection = hikariDataSource.getConnection(); var statement = connection.createStatement()) {
+            try {
+                statement.executeUpdate("ALTER TABLE `" + table + "` ADD COLUMN `" + column + "` TEXT NULL");
+            }
+            catch (java.sql.SQLException e) {
+                // Another server sharing the database may have applied the migration first.
+                if (e.getErrorCode() != 1060) {
+                    throw e;
+                }
+            }
+        }
+    }
+
     private SqlResult buildCreateTableQuery(final String tableName) {
         CreateBuilder create = QueryBuilder.createTable(tableName)
                 .ifNotExists()
-                .column("id", "VARCHAR(36) NOT NULL");
+                .column("id", "VARCHAR(36) NOT NULL")
+                .column("custom_skills", "TEXT NULL")
+                .column("ability_loadouts", "TEXT NULL");
         for (final SkillType type : SkillType.values()) {
-            final String key = type.name().toLowerCase();
+            final String key = type.name().toLowerCase(java.util.Locale.ROOT);
             create = create
                     .column(key + "_level", "INT NOT NULL DEFAULT 1")
                     .column(key + "_experience", "DOUBLE NOT NULL DEFAULT 0");
@@ -156,8 +210,10 @@ public final class StorageManager {
     private Map<String, String> buildColumnDefinitions() {
         final Map<String, String> cols = new LinkedHashMap<>();
         cols.put("id", "VARCHAR(36) NOT NULL");
+        cols.put("custom_skills", "TEXT NULL");
+        cols.put("ability_loadouts", "TEXT NULL");
         for (final SkillType type : SkillType.values()) {
-            final String key = type.name().toLowerCase();
+            final String key = type.name().toLowerCase(java.util.Locale.ROOT);
             cols.put(key + "_level", "INT NOT NULL DEFAULT 1");
             cols.put(key + "_experience", "DOUBLE NOT NULL DEFAULT 0");
         }

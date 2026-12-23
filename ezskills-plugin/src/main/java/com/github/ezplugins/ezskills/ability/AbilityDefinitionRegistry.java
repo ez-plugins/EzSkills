@@ -19,6 +19,8 @@ public final class AbilityDefinitionRegistry {
     /** Thread-safe, ordered list of all registered definitions. */
     private final List<AbilityDefinition> definitions = new CopyOnWriteArrayList<>();
 
+    private final java.util.Map<String, String> sources = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * Registers a {@link BuiltInAbilityDefinition} for every {@link AbilityType} enum constant.
      *
@@ -38,9 +40,41 @@ public final class AbilityDefinitionRegistry {
      *
      * @param definition the definition to register
      */
-    public void register(@NotNull final AbilityDefinition definition) {
+    public synchronized void register(@NotNull final AbilityDefinition definition) {
+        sources.remove(definition.getName().toUpperCase(java.util.Locale.ROOT));
         definitions.removeIf(d -> d.getName().equalsIgnoreCase(definition.getName()));
         definitions.add(definition);
+    }
+
+    /**
+     * Registers an ability with its owning plugin name.
+     *
+     * @param source plugin name
+     * @param definition ability definition
+     */
+    public synchronized void register(String source, AbilityDefinition definition) {
+        register(definition);
+        sources.put(definition.getName().toUpperCase(java.util.Locale.ROOT), source);
+    }
+
+    /**
+     * Finds a registered ability.
+     *
+     * @param name ability identifier
+     * @return definition or null
+     */
+    public AbilityDefinition find(String name) {
+        return definitions.stream().filter(d -> d.getName().equalsIgnoreCase(name)).findFirst().orElse(null);
+    }
+
+    /**
+     * Returns the source plugin name if supplied at registration.
+     *
+     * @param name ability identifier
+     * @return plugin name or null
+     */
+    public String source(String name) {
+        return sources.get(name.toUpperCase(java.util.Locale.ROOT));
     }
 
     /**

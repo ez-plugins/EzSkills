@@ -13,7 +13,6 @@ Fighting tracks the experience a player earns from engaging in combat.
 
 - **Enum constant:** `FIGHTING`
 - **GUI icon:** Iron Sword
-- **Associated ability:** [Warrior](../abilities/warrior)
 
 ---
 

@@ -149,3 +149,38 @@ warrior:
 ## storage.yml
 
 See the [Storage](storage.md) page for the full reference.
+
+## Ability loadouts and progress displays
+
+Add these settings to `config.yml` or edit the generated values.
+
+```yaml
+ability-loadouts:
+  max-loadouts: 5
+  max-abilities: 3
+progress-display:
+  enabled: true
+  mode: action_bar
+  duration-seconds: 4
+  message: "&6{skill} &7Lv. &f{level} &7{xp}/{required} XP"
+```
+
+Loadout limits are clamped to 1–50 combinations and 1–10 abilities per combination.
+Progress modes are `action_bar`, `boss_bar` and `xp`. The XP display temporarily replaces the vanilla display and restores it when the notification ends. Players can toggle the display for their session with `/skills hud`.
+
+## Leaderboard holograms
+
+```yaml
+hologram-provider: auto
+hologram-update-interval-seconds: 30
+leaderboard-holograms:
+  spawn:
+    world: world
+    x: 0.5
+    y: 80
+    z: 0.5
+    skill: global
+    limit: 10
+```
+
+The world must be loaded. `auto` uses DecentHolograms when available and native TextDisplays otherwise. Use `native` to force TextDisplays. The refresh interval is in seconds, with a minimum of 1. Run `/ezskills reload` to apply changes. Use `/ezskills hologram refresh` to refresh immediately and `/ezskills hologram remove spawn` to remove the configured hologram.

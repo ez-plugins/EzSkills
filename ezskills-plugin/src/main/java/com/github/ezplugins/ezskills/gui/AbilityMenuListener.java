@@ -4,6 +4,8 @@ import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -30,7 +32,20 @@ public final class AbilityMenuListener implements Listener {
         event.setCancelled(true);
         if (event.getCurrentItem() != null
                 && event.getCurrentItem().getType() == Material.BARRIER) {
-            event.getWhoClicked().closeInventory();
+            final var player = event.getWhoClicked();
+            final var inventory = event.getInventory();
+            player.getScheduler().run(JavaPlugin.getProvidingPlugin(getClass()), task -> {
+                if (player.getOpenInventory().getTopInventory().equals(inventory)) {
+                    player.closeInventory();
+                }
+            }, null);
+        }
+    }
+
+    @EventHandler
+    public void onDrag(@NotNull InventoryDragEvent event) {
+        if (event.getInventory().getHolder() instanceof AbilityMenuHolder) {
+            event.setCancelled(true);
         }
     }
 }

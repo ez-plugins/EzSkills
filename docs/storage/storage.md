@@ -31,3 +31,5 @@ Each player record contains:
 | `fishing_experience`      | double | 0       |
 | `fighting_level`          | int    | 1       |
 | `fighting_experience`     | double | 0       |
+
+Player records also store custom skill progress and saved ability loadouts. Both backends support offline leaderboard rankings.

@@ -2,8 +2,8 @@ package com.github.ezplugins.ezskills.skill;
 
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Contains {@link SkillProgress} entries for every {@link SkillType} for a single player,
@@ -11,11 +11,23 @@ import java.util.Map;
  */
 public final class SkillProfile {
 
+    private final com.github.ezplugins.ezskills.ability.AbilityLoadouts abilityLoadouts =
+            new com.github.ezplugins.ezskills.ability.AbilityLoadouts();
+
     /** Stores the skill progress for each built-in skill type. */
     private final EnumMap<SkillType, SkillProgress> skills;
 
     /** Stores progress for custom (non-enum) skills, keyed by upper-case skill name. */
-    private final Map<String, SkillProgress> customSkills = new HashMap<>();
+    private final Map<String, SkillProgress> customSkills = new ConcurrentHashMap<>();
+
+    /**
+     * Returns this profile's saved ability combinations.
+     *
+     * @return the ability combinations
+     */
+    public com.github.ezplugins.ezskills.ability.AbilityLoadouts getAbilityLoadouts() {
+        return abilityLoadouts;
+    }
 
     public SkillProfile() {
         skills = new EnumMap<>(SkillType.class);
@@ -51,7 +63,7 @@ public final class SkillProfile {
      * @return the progress object
      */
     public SkillProgress getCustomProgress(String skillName) {
-        return customSkills.computeIfAbsent(skillName.toUpperCase(), k -> new SkillProgress());
+        return customSkills.computeIfAbsent(skillName.toUpperCase(java.util.Locale.ROOT), k -> new SkillProgress());
     }
 
     /**
@@ -61,7 +73,7 @@ public final class SkillProfile {
      * @param skillName the skill name
      */
     public void initCustomSkill(String skillName) {
-        customSkills.computeIfAbsent(skillName.toUpperCase(), k -> new SkillProgress());
+        customSkills.computeIfAbsent(skillName.toUpperCase(java.util.Locale.ROOT), k -> new SkillProgress());
     }
 
     /**

@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 public final class EzSkillsAPI {
 
     /** The active service implementation; {@code null} when EzSkills is not loaded. */
-    private static EzSkillsService service;
+    private static volatile EzSkillsService service;
 
     private EzSkillsAPI() { }
 
@@ -51,6 +51,18 @@ public final class EzSkillsAPI {
             throw new IllegalStateException("EzSkills is not enabled on this server.");
         }
         return service;
+    }
+
+    /**
+     * Retrieves ranked results asynchronously. A null skill selects the global ranking.
+     *
+     * @param skillName registered skill name, or null
+     * @param limit maximum results, from 1 to 100
+     * @return future containing immutable ranked results
+     */
+    public static java.util.concurrent.CompletableFuture<List<LeaderboardEntry>> getLeaderboard(
+            @Nullable String skillName, int limit) {
+        return service().getLeaderboard(skillName, limit);
     }
 
     // -------------------------------------------------------------------------
@@ -241,6 +253,117 @@ public final class EzSkillsAPI {
     @NotNull
     public static List<AbilityDefinition> getRegisteredAbilities() {
         return service().getRegisteredAbilities();
+    }
+
+    /**
+     * Registers an ability supplied by an external plugin.
+     *
+     * @param source owning plugin
+     * @param definition ability definition
+     */
+    public static void registerAbility(@NotNull Plugin source, @NotNull AbilityDefinition definition) {
+        service().registerAbility(source, definition);
+    }
+
+    /**
+     * Returns the source plugin name supplied at registration.
+     *
+     * @param abilityName ability identifier
+     * @return source plugin name or null
+     */
+    @Nullable
+    public static String getAbilitySource(@NotNull String abilityName) {
+        return service().getAbilitySource(abilityName);
+    }
+
+    /**
+     * Checks the ability's skill requirement.
+     *
+     * @param playerId player UUID
+     * @param abilityName ability identifier
+     * @return whether the ability is unlocked
+     */
+    public static boolean isAbilityUnlocked(@NotNull UUID playerId, @NotNull String abilityName) {
+        return service().isAbilityUnlocked(playerId, abilityName);
+    }
+
+    /**
+     * Checks whether an unlocked ability is in the selected combination.
+     *
+     * @param playerId player UUID
+     * @param abilityName ability identifier
+     * @return whether the ability can be used
+     */
+    public static boolean isAbilityEquipped(@NotNull UUID playerId, @NotNull String abilityName) {
+        return service().isAbilityEquipped(playerId, abilityName);
+    }
+
+    /**
+     * Returns saved combinations for a loaded player.
+     *
+     * @param playerId player UUID
+     * @return immutable combinations
+     */
+    public static java.util.Map<String, List<String>> getAbilityLoadouts(@NotNull UUID playerId) {
+        return service().getAbilityLoadouts(playerId);
+    }
+
+    /**
+     * Returns the selected combination.
+     *
+     * @param playerId player UUID
+     * @return selected name or null
+     */
+    @Nullable
+    public static String getSelectedAbilityLoadout(@NotNull UUID playerId) {
+        return service().getSelectedAbilityLoadout(playerId);
+    }
+
+    /**
+     * Saves or replaces a combination.
+     *
+     * @param playerId player UUID
+     * @param name combination name
+     * @param abilities unlocked ability identifiers
+     * @return future indicating success
+     */
+    public static java.util.concurrent.CompletableFuture<Boolean> saveAbilityLoadout(
+            @NotNull UUID playerId, @NotNull String name, @NotNull List<String> abilities) {
+        return service().saveAbilityLoadout(playerId, name, abilities);
+    }
+
+    /**
+     * Selects a saved combination.
+     *
+     * @param playerId player UUID
+     * @param name combination name
+     * @return future indicating success
+     */
+    public static java.util.concurrent.CompletableFuture<Boolean> selectAbilityLoadout(
+            @NotNull UUID playerId, @NotNull String name) {
+        return service().selectAbilityLoadout(playerId, name);
+    }
+
+    /**
+     * Deletes a saved combination.
+     *
+     * @param playerId player UUID
+     * @param name combination name
+     * @return future indicating success
+     */
+    public static java.util.concurrent.CompletableFuture<Boolean> deleteAbilityLoadout(
+            @NotNull UUID playerId, @NotNull String name) {
+        return service().deleteAbilityLoadout(playerId, name);
+    }
+
+    /**
+     * Clears the selection while retaining saved combinations.
+     *
+     * @param playerId player UUID
+     * @return future indicating success
+     */
+    public static java.util.concurrent.CompletableFuture<Boolean> clearAbilityLoadout(@NotNull UUID playerId) {
+        return service().clearAbilityLoadout(playerId);
     }
 
     // -------------------------------------------------------------------------

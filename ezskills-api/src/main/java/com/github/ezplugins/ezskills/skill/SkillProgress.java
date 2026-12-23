@@ -6,10 +6,10 @@ package com.github.ezplugins.ezskills.skill;
 public final class SkillProgress {
 
     /** The current level. */
-    private int level;
+    private volatile int level;
 
     /** The accumulated experience towards the next level. */
-    private double experience;
+    private volatile double experience;
 
     public SkillProgress() {
         this.level = 1;

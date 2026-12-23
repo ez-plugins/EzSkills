@@ -18,7 +18,7 @@ public final class EzSkillsTabCompleter implements TabCompleter {
 
     /** The list of top-level subcommand names. */
     private static final List<String> SUBCOMMANDS =
-            List.of("get", "info", "addxp", "setlevel", "reset", "resetall", "top", "ability", "reload");
+            List.of("get", "info", "addxp", "setlevel", "reset", "resetall", "top", "ability", "hologram", "reload");
 
     /** The list of all skill type names for tab-completion. */
     private static final List<String> SKILL_NAMES =
@@ -48,18 +48,20 @@ public final class EzSkillsTabCompleter implements TabCompleter {
             return filter(SUBCOMMANDS, args[0]);
         }
         if (args.length == 2) {
-            return switch (args[0].toLowerCase()) {
+            return switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
                 case "get", "info", "addxp", "setlevel", "reset", "resetall", "ability" ->
                         sender.getServer().getOnlinePlayers().stream()
                                 .map(p -> p.getName())
-                                .filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase()))
+                                .filter(n -> n.toLowerCase(java.util.Locale.ROOT)
+                                        .startsWith(args[1].toLowerCase(java.util.Locale.ROOT)))
                                 .collect(Collectors.toList());
                 case "top" -> filter(SKILL_NAMES, args[1]);
+                case "hologram" -> filter(List.of("refresh", "remove"), args[1]);
                 default -> List.of();
             };
         }
         if (args.length == 3) {
-            return switch (args[0].toLowerCase()) {
+            return switch (args[0].toLowerCase(java.util.Locale.ROOT)) {
                 case "get", "addxp", "setlevel", "reset" -> filter(SKILL_NAMES, args[2]);
                 case "ability" -> filter(abilityDefinitionRegistry.getNames(), args[2]);
                 case "top" -> filter(List.of("5", "10", "15", "20"), args[2]);
@@ -71,7 +73,7 @@ public final class EzSkillsTabCompleter implements TabCompleter {
 
     private static List<String> filter(List<String> source, String prefix) {
         return source.stream()
-                .filter(s -> s.toLowerCase().startsWith(prefix.toLowerCase()))
+                .filter(s -> s.toLowerCase(java.util.Locale.ROOT).startsWith(prefix.toLowerCase(java.util.Locale.ROOT)))
                 .collect(Collectors.toList());
     }
 }

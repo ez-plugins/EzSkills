@@ -5,6 +5,7 @@ import com.github.ezplugins.ezskills.api.event.EzSkillsAbilityDeactivateEvent;
 import com.github.ezplugins.ezskills.api.event.EzSkillsAbilityPrepareEvent;
 import com.github.ezplugins.ezskills.config.ConfigManager;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -87,7 +88,7 @@ public final class AbilityManager {
         if (cs == null) {
             return false;
         }
-        final AbilityState state = cs.get(abilityName.toUpperCase());
+        final AbilityState state = cs.get(abilityName.toUpperCase(Locale.ROOT));
         return state != null && state.isActive();
     }
 
@@ -112,7 +113,7 @@ public final class AbilityManager {
         if (cs == null) {
             return false;
         }
-        final AbilityState state = cs.get(abilityName.toUpperCase());
+        final AbilityState state = cs.get(abilityName.toUpperCase(Locale.ROOT));
         return state != null && state.isPrepared(windowMillis);
     }
 
@@ -126,7 +127,7 @@ public final class AbilityManager {
     public void prepareCustomAbility(@NotNull Player player,
                                      @NotNull String abilityName,
                                      long windowMillis) {
-        final String key = abilityName.toUpperCase();
+        final String key = abilityName.toUpperCase(Locale.ROOT);
         final AbilityState state = customStates
                 .computeIfAbsent(player.getUniqueId(), k -> new ConcurrentHashMap<>())
                 .computeIfAbsent(key, k -> new AbilityState());
@@ -135,11 +136,7 @@ public final class AbilityManager {
         final EzSkillsAbilityPrepareEvent event = new EzSkillsAbilityPrepareEvent(player, abilityName);
         Bukkit.getPluginManager().callEvent(event);
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (state.isPrepared(windowMillis)) {
-                state.setPreparedAt(null);
-            }
-        }, windowMillis / 50L + 1L);
+
     }
 
     /**
@@ -152,22 +149,24 @@ public final class AbilityManager {
     public void activateCustomAbility(@NotNull Player player,
                                       @NotNull String abilityName,
                                       long durationTicks) {
-        final String key = abilityName.toUpperCase();
+        final String key = abilityName.toUpperCase(Locale.ROOT);
         final AbilityState state = customStates
                 .computeIfAbsent(player.getUniqueId(), k -> new ConcurrentHashMap<>())
                 .computeIfAbsent(key, k -> new AbilityState());
         state.setActiveDurationTicks(durationTicks);
+        final long revision = state.getRevision();
         state.setPreparedAt(null);
 
         final EzSkillsAbilityActivateEvent event =
                 new EzSkillsAbilityActivateEvent(player, abilityName);
         Bukkit.getPluginManager().callEvent(event);
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (state.isActive()) {
+        player.getScheduler().runDelayed(plugin, task -> {
+            final var current = customStates.get(player.getUniqueId());
+            if (current != null && current.get(key) == state && state.getRevision() == revision) {
                 deactivateCustomAbility(player, abilityName);
             }
-        }, durationTicks);
+        }, null, Math.max(1L, durationTicks));
     }
 
     /**
@@ -181,7 +180,7 @@ public final class AbilityManager {
         if (cs == null) {
             return;
         }
-        final AbilityState state = cs.get(abilityName.toUpperCase());
+        final AbilityState state = cs.get(abilityName.toUpperCase(Locale.ROOT));
         if (state == null) {
             return;
         }
@@ -189,7 +188,7 @@ public final class AbilityManager {
         // Record the deactivation time for the custom cooldown.
         customCooldowns
                 .computeIfAbsent(player.getUniqueId(), k -> new ConcurrentHashMap<>())
-                .put(abilityName.toUpperCase(), Instant.now());
+                .put(abilityName.toUpperCase(Locale.ROOT), Instant.now());
 
         final EzSkillsAbilityDeactivateEvent event =
                 new EzSkillsAbilityDeactivateEvent(player, abilityName);
@@ -298,17 +297,19 @@ public final class AbilityManager {
         final AbilityState state = getOrCreate(player.getUniqueId(), type);
         final long durationTicks = getActiveDurationTicks(type);
         state.setActiveDurationTicks(durationTicks);
+        final long revision = state.getRevision();
         state.setPreparedAt(null);
 
         final EzSkillsAbilityActivateEvent event = new EzSkillsAbilityActivateEvent(player, type);
         Bukkit.getPluginManager().callEvent(event);
 
         // Schedule auto-deactivate task
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (state.isActive()) {
+        player.getScheduler().runDelayed(plugin, task -> {
+            final var current = states.get(player.getUniqueId());
+            if (current != null && current.get(type) == state && state.getRevision() == revision) {
                 deactivateAbility(player, type);
             }
-        }, durationTicks);
+        }, null, Math.max(1L, durationTicks));
     }
 
     public void deactivateAbility(@NotNull Player player, @NotNull AbilityType type) {
@@ -330,18 +331,54 @@ public final class AbilityManager {
         Bukkit.getPluginManager().callEvent(event);
     }
 
+    /**
+     * Clears prepared or active abilities excluded by a new loadout.
+     * Call on the player's owning scheduler.
+     *
+     * @param player player whose abilities are checked
+     * @param allowed predicate for abilities that remain equipped
+     */
+    public void clearDisallowed(Player player, java.util.function.Predicate<String> allowed) {
+        final var builtIns = states.get(player.getUniqueId());
+        if (builtIns != null) {
+            builtIns.forEach((type, state) -> {
+                if (!allowed.test(type.name())) {
+                    if (state.isActive()) {
+                        deactivateAbility(player, type);
+                    }
+                    else {
+                        state.clear();
+                    }
+                }
+            });
+        }
+        final var custom = customStates.get(player.getUniqueId());
+        if (custom != null) {
+            custom.forEach((name, state) -> {
+                if (!allowed.test(name)) {
+                    if (state.isActive()) {
+                        deactivateCustomAbility(player, name);
+                    }
+                    else {
+                        state.clear();
+                    }
+                }
+            });
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Config helpers
     // -------------------------------------------------------------------------
 
     public long getPreparationWindowMillis(@NotNull AbilityType type) {
-        final String key = type.name().toLowerCase() + ".preparation-window-seconds";
+        final String key = type.name().toLowerCase(Locale.ROOT) + ".preparation-window-seconds";
         final double seconds = configManager.getAbilitiesConfig().getDouble(key, 3.0);
         return (long) (seconds * 1000L);
     }
 
     private long getActiveDurationTicks(@NotNull AbilityType type) {
-        final String key = type.name().toLowerCase() + ".duration-ticks";
+        final String key = type.name().toLowerCase(Locale.ROOT) + ".duration-ticks";
         return configManager.getAbilitiesConfig().getLong(key, 100L);
     }
 
@@ -352,7 +389,7 @@ public final class AbilityManager {
      * @return cooldown in milliseconds
      */
     public long getCooldownMillis(@NotNull AbilityType type) {
-        final String key = type.name().toLowerCase() + ".cooldown-seconds";
+        final String key = type.name().toLowerCase(Locale.ROOT) + ".cooldown-seconds";
         final double seconds = configManager.getAbilitiesConfig().getDouble(key, 0.0);
         return (long) (seconds * 1000L);
     }

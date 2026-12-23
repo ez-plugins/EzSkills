@@ -193,7 +193,7 @@ public final class AbilityOverviewMenu {
     }
 
     private static String formatName(final String name) {
-        final String lower = name.toLowerCase().replace('_', ' ');
+        final String lower = name.toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
         if (lower.isEmpty()) {
             return lower;
         }

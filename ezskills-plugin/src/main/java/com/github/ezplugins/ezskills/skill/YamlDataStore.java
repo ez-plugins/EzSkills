@@ -78,6 +78,34 @@ public final class YamlDataStore implements DataStore {
         return config.isConfigurationSection(yamlPath) || config.isSet(yamlPath);
     }
 
+    /**
+     * Returns all stored player rows. Call on the storage worker.
+     *
+     * @return detached player models
+     */
+    public java.util.List<SkillProfileModel> loadPlayers() {
+        final ConfigurationSection players = config.getConfigurationSection("player_skills");
+        if (players == null) {
+            return java.util.List.of();
+        }
+        final java.util.List<SkillProfileModel> result = new java.util.ArrayList<>();
+        for (String id : players.getKeys(false)) {
+            final ConfigurationSection row = players.getConfigurationSection(id);
+            if (row != null) {
+                try {
+                    java.util.UUID.fromString(id);
+                    final SkillProfileModel model = new SkillProfileModel(id);
+                    model.fromMap(sectionToMap(row));
+                    result.add(model);
+                }
+                catch (IllegalArgumentException ignored) {
+                    // Ignore non-player sections.
+                }
+            }
+        }
+        return result;
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------

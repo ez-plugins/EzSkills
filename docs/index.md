@@ -2,50 +2,27 @@
 layout: home
 title: EzSkills
 nav_order: 1
-description: "A modular, async skill system for Spigot/Paper servers."
+description: "Skill progression, ability loadouts and leaderboards for Paper and Folia."
 permalink: /
 ---
 
 # EzSkills
 
-A modular, asynchronous skill system for **Spigot / Paper** servers.
-Built on [Jaloquent](https://github.com/EzFramework/Jaloquent) and
-[JavaQueryBuilder](https://github.com/EzFramework/JavaQueryBuilder) - **zero raw SQL** in the plugin itself.
-
----
+Shared skill progression and timed ability management for Minecraft plugins.
 
 ## Features
 
-- **Five built-in skills**: Woodcutting, Mining, Fishing, Fighting, Acrobatics
-- **Custom skills API**: register runtime skills via `SkillDefinition` and `EzSkillsAPI.registerSkill()`
-- **Per-skill abilities**: configurable preparation windows, activation durations, and cooldowns
-- **Async storage**: all reads and writes happen off the main thread via a dedicated worker
-- **Dual storage backends**: YAML (flat file) or MySQL (HikariCP connection pool)
-- **Rich player GUI**: 36-slot skill overview with Unicode progress bars
-- **Admin commands**: `get`, `info`, `addxp`, `setlevel`, `reset`, `resetall`, `top`, `reload`
-- **Developer API**: `EzSkillsAPI`, `SkillLevelUpEvent`, and more event hooks
-
----
+- Five built-in skills and an API for custom skills.
+- Custom abilities with skill level requirements and saved loadouts.
+- Global and per-skill leaderboards.
+- Optional progress displays and leaderboard holograms.
+- YAML and MySQL storage.
 
 ## Quick start
 
-1. Drop `EzSkills.jar` into your `plugins/` folder and restart the server.
-2. Edit `plugins/EzSkills/config.yml` to customise the GUI title.
-3. Edit `plugins/EzSkills/skills.yml` to tune XP curves per skill.
-4. Edit `plugins/EzSkills/storage.yml` to switch to MySQL if desired.
-5. Run `/skills` in-game to see the skill overview.
+1. Install Java 25 and a compatible Paper or Folia server.
+2. Place the plugin JAR in `plugins/` and start the server.
+3. Configure progression in `skills.yml` and general settings in `config.yml`.
+4. Use `/skills`, `/abilities`, `/loadout` and `/skilltop` in game.
 
----
-
-## Requirements
-
-| Requirement | Version |
-|-------------|---------|
-| Java        | 25+     |
-| Spigot / Paper | 26.1+ |
-| MySQL (optional) | 8.0+ |
-
----
-
-{: .note }
-EzSkills is distributed under the [MIT License](https://github.com/ez-plugins/EzSkills/blob/main/LICENSE).
+See [Server Owners](server-owners) for setup and [Developer Docs](developer) for integrations.

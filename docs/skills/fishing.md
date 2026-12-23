@@ -13,7 +13,6 @@ Fishing tracks the experience a player earns from catching fish and treasure.
 
 - **Enum constant:** `FISHING`
 - **GUI icon:** Cod
-- **Associated ability:** [Angler](../abilities/angler)
 
 ---
 

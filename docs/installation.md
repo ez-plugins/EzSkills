@@ -6,35 +6,18 @@ nav_order: 1
 ---
 
 # Installation
-{: .no_toc }
 
-## Table of contents
-{: .no_toc .text-delta }
+1. Install Java 25 and run Paper 26.4.1 or a compatible Paper or Folia fork.
+2. Download `ezskills-plugin-<version>.jar` from the [releases page](https://github.com/ez-plugins/EzSkills/releases).
+3. Place it in `plugins/` and restart the server.
+4. Configure the files generated under `plugins/EzSkills/`.
 
-1. TOC
-{:toc}
+Folia support is declared. Verify that optional integrations also support your server version. Spigot alone is unsupported.
 
----
-
-## As a Spigot plugin
-
-1. Download the latest `EzSkills-<version>.jar` from [GitHub Releases](https://github.com/ez-plugins/EzSkills/releases) or build from source.
-2. Place the jar in your server's `plugins/` directory.
-3. Start (or restart) the server.
-4. Default configuration files are generated automatically under `plugins/EzSkills/`.
-
----
-
-## Building from source
+## Build from source
 
 ```bash
-git clone https://github.com/ez-plugins/EzSkills.git
-cd EzSkills
-mvn package -DskipTests
+mvn clean verify
 ```
 
-The shaded jar is produced at `ezskills-plugin/target/EzSkills-<version>.jar`.
-
-
-{: .note }
-**For developers:** Maven / Gradle dependency setup is covered in [Developer Docs → Getting Started](getting_started).
+The shaded JAR is in `ezskills-plugin/target/`. For plugin integration, see [Getting Started](getting_started).

@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2.1.0] - 2026-10-10
+
+### Added
+- Saved ability loadouts with unlock requirements, configurable limits and player commands.
+- API registration with source plugin tracking and asynchronous loadout management.
+- Global and per-skill leaderboards for YAML and MySQL, with optional native or DecentHolograms displays.
+- Optional action bar, boss bar and XP progress displays with a session toggle.
+
+### Changed
+- Updated the Paper API target to 26.4.1 and added Folia scheduler support.
+- Hologram refresh intervals are configurable and default to 30 seconds.
+
+### Upgrade notes
+- Java 25 is required. Spigot alone is unsupported.
+- MySQL adds an `ability_loadouts` column automatically. Existing installations may also need the `custom_skills` column. Back up the database and grant ALTER permission for the migration.
+- Players without a selected loadout retain access to all unlocked abilities.
+
+---
+
 ## [2.0.3] - 2026-05-08
 
 ### Fixed
